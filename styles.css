@@ -9,3 +9,10 @@
     padding: 2px;
     background-color: yellow;
 }
+.container {
+    display: grid;
+    justify-content: center;
+}
+.newGame {
+   margin-top: 20px;
+}

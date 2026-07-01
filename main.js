@@ -13,8 +13,10 @@ function gameBoard() {
   const getBoard = () => board;
   const dropToken = (tokenRow,column, player) => {
 
-    if(board[tokenRow][column].getValue() !== 0) return;
+    if(board[tokenRow][column].getValue() !== 0) return false;
+
     board[tokenRow][column].addToken(player);
+    return true;
   }
   const printBoard = () => {
     const boardWithCellValue = board.map((row) =>
@@ -90,7 +92,7 @@ function gameBoard() {
    
    return { getBoard, dropToken, printBoard, checkRowWinner, checkForTie };
 
-}
+
  function cell() {
   let value = 0;
    const addToken = (player) => {
@@ -103,13 +105,16 @@ function gameBoard() {
     getValue,
    }
  }
-
+}
  function gameController(
   playerOneName = 'player One',
   playerTwoName = 'player Two',
 
  ) {
+  let gameWinner = 0;
+  const getGameWinner = () => gameWinner;
   const board = gameBoard();
+  const getTie = () => board.checkForTie();
   const players = [
     {
       name: playerOneName,
@@ -131,13 +136,36 @@ function gameBoard() {
     console.log(`${getActivePlayer().name}'s turn.`);
   }
   const playRound = (row,column) => {
+  const tokenPlaced = board.dropToken(row, column, getActivePlayer().token);
+
+  if (!tokenPlaced) {
+  return;
+}  
+  if (gameWinner !== 0) {
+  return;
+}
     console.log(
       `Dropping ${getActivePlayer().name}'s token into column ${column} and row ${row}...`
     );
     board.dropToken((row), column, getActivePlayer().token);
-    let winner = board.checkRowWinner();
-    let gameWinner = 0;
+
+
     let a = board.checkForTie();
+    let winner = board.checkRowWinner();
+    
+      if(winner === 1) {
+      gameWinner = 1;
+      return
+    }
+    if(winner === 2) {
+      gameWinner = 2;
+      return
+    }
+    if(a === 1 && gameWinner === 0) {
+      console.log('its a tie')
+      return
+    }
+
     console.log("winner =", winner);
     console.log("a =", a);
     if(winner === 1) {
@@ -157,22 +185,119 @@ function gameBoard() {
   // Initial play game message
    switchPlayerTurn();
    printNewRound();
-
+   
   };
   // For the console version, we will only use playRound, but we will need
   // getActivePlayer for the UI version, so I'm revealing it now
   return {
     playRound,
     getActivePlayer,
+    getBoard: board.getBoard,
+    getGameWinner,
+    getTie,
   };
 }
-const game = gameController();
-game.playRound(0, 0);
-game.playRound(0, 2);
-game.playRound(0, 1);
-game.playRound(1, 0);
-game.playRound(1, 2);
-game.playRound(2, 1);
-game.playRound(1, 1);
-game.playRound(2, 2);
-game.playRound(2, 0);
+const gameControl = gameController();
+
+function ScreenController() {
+ 
+  let game = gameController();
+  const playerTurnDiv = document.createElement('h1');
+
+  playerTurnDiv.classList.add('turn');
+  container.appendChild(playerTurnDiv);
+  const boardDiv = document.createElement('div');
+
+  boardDiv.classList.add('board');
+  container.appendChild(boardDiv);
+  container.removeChild(playerForm);
+
+  const newGame = document.createElement('button');
+  newGame.classList.add('newGame');
+  newGame.textContent = 'New Game';
+  newGame.addEventListener('click', () => {
+    game = gameController();
+    updateScreen();
+  })
+  container.appendChild(newGame);
+
+
+  const updateScreen = () => {
+
+    boardDiv.textContent = "";
+    const board = game.getBoard();
+    const winner = game.getGameWinner();
+    const tie = game.getTie();
+    const activePlayer = game.getActivePlayer();
+    if(activePlayer.name === 'player One'){ 
+    playerTurnDiv.textContent = p1Input.value + `'s`+ ' '+ 'turn';
+    }
+    if(activePlayer.name === 'player Two'){ 
+    playerTurnDiv.textContent = p2Input.value + `'s`+ ' '+ 'turn';
+    }
+    if(winner === 1) {
+      playerTurnDiv.textContent = p1Input.value + ' ' + `Won`;
+    }
+    if(winner === 2) {
+      playerTurnDiv.textContent = p2Input.value + ' ' + `Won`;
+    }
+    if(winner === 0 && tie === 1) {
+      playerTurnDiv.textContent = `It's a tie`;
+    }
+    board.forEach((row, rowindex) => {
+      row.forEach((cell, index) => {
+        const cellButton = document.createElement("button");
+        cellButton.classList.add("cell");
+        cellButton.dataset.column = index;''
+        cellButton.dataset.row = rowindex;
+          if (cell.getValue() === 1){
+            cellButton.textContent = 'X';
+          };
+          if (cell.getValue() === 2){
+            cellButton.textContent = 'O';
+          }
+
+        boardDiv.appendChild(cellButton);
+      })
+    })
+    
+  }
+
+  function clickHandlerBoard(e) {
+    const selectedColumn = e.target.dataset.column;
+    const selectedRow = e.target.dataset.row;
+
+    if(!selectedColumn) return;
+
+    if(game.getGameWinner() !== 0 || game.getTie() === 1) {
+    return;
+  }
+    
+    game.playRound(selectedRow, selectedColumn);
+    updateScreen();
+  }
+  boardDiv.addEventListener("click", clickHandlerBoard);
+  
+  updateScreen();
+  console.log(p1Input.value)
+}
+
+
+
+
+const container = document.querySelector('.container');
+const playerForm = document.querySelector('.userForm');
+const p1Input = document.querySelector('.player1');
+const p2Input = document.querySelector('.player2');
+
+playerForm.addEventListener('submit', function(event){
+  event.preventDefault();
+  const players  = {
+    player1: p1Input.value,
+    player2: p2Input.value,
+  };
+  ScreenController();
+  console.log(players);
+})
+
+
