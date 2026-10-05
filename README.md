@@ -1,5 +1,7 @@
 # Tic Tac Toe
 
+LIVE PREVIEW https://thony1337.github.io/Project-tic-tac-toe/
+
 A simple two-player Tic Tac Toe game built with vanilla JavaScript, HTML, and CSS. Players enter their names, then take turns clicking the board to place their mark until someone wins or the game ends in a tie.
 
 Features
